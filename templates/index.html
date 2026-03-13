@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Disease Prediction — MLOps</title>
+    <meta name="description" content="AI-powered disease prediction based on symptoms using machine learning.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Variables ──────────────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0f1117;
+            --surface: #1a1d2e;
+            --surface-hover: #242840;
+            --border: #2a2e45;
+            --text: #e4e6f0;
+            --text-muted: #8b8fa3;
+            --accent: #6c63ff;
+            --accent-glow: rgba(108, 99, 255, 0.35);
+            --green: #22c55e;
+            --green-glow: rgba(34, 197, 94, 0.25);
+            --red: #ef4444;
+            --radius: 14px;
+            --font: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            font-family: var(--font);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 60px;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 50% -20%, rgba(108, 99, 255, .15), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(34, 197, 94, .08), transparent);
+        }
+
+        /* ── Header ────────────────────────────────────────────────────── */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown .6s ease-out;
+        }
+        .header h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #6c63ff 0%, #a78bfa 50%, #22c55e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+        .header p {
+            margin-top: 8px;
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+        .badge {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: .75rem;
+            font-weight: 600;
+            letter-spacing: .5px;
+            background: rgba(108, 99, 255, .15);
+            color: var(--accent);
+            border: 1px solid rgba(108, 99, 255, .3);
+        }
+
+        /* ── Card ──────────────────────────────────────────────────────── */
+        .card {
+            width: 100%;
+            max-width: 560px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 36px 32px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, .35);
+            animation: fadeInUp .5s ease-out;
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            color: var(--text);
+        }
+
+        /* ── Symptom Grid ──────────────────────────────────────────────── */
+        .symptoms-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+        .symptom-item {
+            position: relative;
+        }
+        .symptom-item input[type="checkbox"] {
+            display: none;
+        }
+        .symptom-item label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            font-size: .9rem;
+            font-weight: 500;
+            transition: all .2s ease;
+            user-select: none;
+        }
+        .symptom-item label:hover {
+            border-color: var(--accent);
+            background: var(--surface-hover);
+        }
+        .symptom-item input:checked + label {
+            border-color: var(--accent);
+            background: rgba(108, 99, 255, .12);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+        .check-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s ease;
+            flex-shrink: 0;
+        }
+        .symptom-item input:checked + label .check-icon {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .check-icon svg {
+            width: 12px;
+            height: 12px;
+            stroke: white;
+            stroke-width: 3;
+            fill: none;
+            opacity: 0;
+            transition: opacity .15s;
+        }
+        .symptom-item input:checked + label .check-icon svg { opacity: 1; }
+        .symptom-name { text-transform: capitalize; }
+
+        /* ── Emoji Map ─────────────────────────────────────────────────── */
+        .emoji { font-size: 1rem; }
+
+        /* ── Button ────────────────────────────────────────────────────── */
+        .btn-predict {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-family: var(--font);
+            font-size: 1rem;
+            font-weight: 600;
+            color: #fff;
+            background: linear-gradient(135deg, #6c63ff, #8b5cf6);
+            cursor: pointer;
+            transition: transform .15s, box-shadow .2s;
+            letter-spacing: .3px;
+        }
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px var(--accent-glow);
+        }
+        .btn-predict:active { transform: translateY(0); }
+
+        /* ── Result ────────────────────────────────────────────────────── */
+        .result {
+            margin-top: 28px;
+            padding: 20px 24px;
+            border-radius: 12px;
+            text-align: center;
+            animation: fadeInUp .4s ease-out;
+        }
+        .result.success {
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .3);
+        }
+        .result-label {
+            font-size: .8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--green);
+            margin-bottom: 6px;
+        }
+        .result-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--green);
+        }
+
+        /* ── Footer ────────────────────────────────────────────────────── */
+        .footer {
+            margin-top: 36px;
+            font-size: .78rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* ── Animations ────────────────────────────────────────────────── */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Responsive ────────────────────────────────────────────────── */
+        @media (max-width: 480px) {
+            .symptoms-grid { grid-template-columns: 1fr; }
+            .header h1 { font-size: 1.8rem; }
+            .card { padding: 24px 18px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>🩺 Disease Predictor</h1>
+        <p>AI-powered prediction based on your symptoms</p>
+        <span class="badge">MLOps • RandomForest</span>
+    </div>
+
+    <!-- Main Card -->
+    <div class="card">
+        <div class="card-title">Select your symptoms</div>
+
+        <form action="/predict" method="POST" id="predict-form">
+            <div class="symptoms-grid">
+                {% set emoji_map = {
+                    'fever': '🌡️', 'cough': '😷', 'headache': '🤕', 'fatigue': '😴',
+                    'nausea': '🤢', 'vomiting': '🤮', 'diarrhea': '💧', 'body_pain': '💪',
+                    'rash': '🔴', 'sore_throat': '🗣️'
+                } %}
+                {% for symptom in symptoms %}
+                <div class="symptom-item">
+                    <input type="checkbox"
+                           id="{{ symptom }}"
+                           name="{{ symptom }}"
+                           value="1"
+                           {% if selected and selected[symptom] == '1' %}checked{% endif %}>
+                    <label for="{{ symptom }}">
+                        <span class="check-icon">
+                            <svg viewBox="0 0 12 12"><polyline points="2 6 5 9 10 3"/></svg>
+                        </span>
+                        <span class="emoji">{{ emoji_map.get(symptom, '•') }}</span>
+                        <span class="symptom-name">{{ symptom | replace('_', ' ') }}</span>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+
+            <button type="submit" class="btn-predict" id="btn-predict">
+                🔍 Predict Disease
+            </button>
+        </form>
+
+        {% if prediction %}
+        <div class="result success" id="prediction-result">
+            <div class="result-label">Predicted Disease</div>
+            <div class="result-value">{{ prediction }}</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="footer">
+        Disease Prediction MLOps &bull; Powered by Scikit-learn &amp; MLflow
+    </div>
+
+</body>
+</html>
